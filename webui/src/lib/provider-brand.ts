@@ -87,6 +87,7 @@ const PROVIDER_BRANDS: Record<string, ProviderBrand> = {
   atomic_chat: brand("atomic.chat", "#111827", "AC"),
   azure_openai: brand("azure.microsoft.com", "#0078D4", "AZ"),
   bedrock: brand("aws.amazon.com", "#FF9900", "AWS", "tile"),
+  automatio: brand("automatio.ai", "#111827", "A"),
   bocha: brand("bochaai.com", "#2563EB", "B"),
   brave: brand("brave.com", "#FB542B", "B"),
   byteplus: brand("byteplus.com", "#325CFF", "BP"),

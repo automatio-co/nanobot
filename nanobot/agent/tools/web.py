@@ -51,6 +51,7 @@ _DEEPSEEK_MAX_RESULTS = 50
 _DEEPSEEK_MAX_SUMMARY_CHARS = 500
 _DEEPSEEK_ERROR_DETAIL_MAX_CHARS = 300
 _DEEPSEEK_RETRY_DELAY_S = 1.0
+_AUTOMATIO_SEARCH_API_URL = "https://automatio.ai/api/v1/tools/web_search"
 _VOLCENGINE_SEARCH_API_URL = "https://open.feedcoopapi.com/search_api/web_search"
 _VOLCENGINE_TRAFFIC_TAG = "nanobot"
 _VOLCENGINE_TIME_RANGES = {"OneDay", "OneWeek", "OneMonth", "OneYear"}
@@ -71,6 +72,7 @@ SEARCH_PROVIDER_OPTIONS: tuple[dict[str, str], ...] = (
     {"name": "keenable", "label": "Keenable", "credential": "optional_api_key"},
     {"name": "anysearch", "label": "AnySearch", "credential": "optional_api_key"},
     {"name": "deepseek", "label": "DeepSeek", "credential": "api_key"},
+    {"name": "automatio", "label": "Automatio", "credential": "api_key"},
 )
 
 
@@ -324,7 +326,7 @@ class WebSearchTool(Tool):
         provider = self.config.provider.strip().lower() or "brave"
         if provider == "searxng" and not self._searxng_base():
             return "duckduckgo"
-        if provider in {"brave", "tavily", "jina", "kagi", "exa", "olostep", "bocha", "volcengine", "serper"}:
+        if provider in {"brave", "tavily", "jina", "kagi", "exa", "olostep", "bocha", "volcengine", "serper", "automatio"}:
             return provider if self._api_key(provider) else "duckduckgo"
         return provider
 
@@ -372,6 +374,7 @@ class WebSearchTool(Tool):
             "anysearch": self._search_anysearch,
             "deepseek": self._search_deepseek,
             "serper": self._search_serper,
+            "automatio": self._search_automatio,
         }.get(provider)
         if search is None:
             return ToolResult.error(f"Error: unknown search provider '{provider}'")
@@ -665,6 +668,34 @@ class WebSearchTool(Tool):
             return _format_results(query, items, n)
         except Exception as e:
             return _search_failure("Serper", e)
+
+    async def _search_automatio(self, query: str, n: int) -> str:
+        api_key = self._api_key("automatio")
+        if not api_key:
+            logger.warning("AUTOMATIO_API_KEY not set, falling back to DuckDuckGo")
+            return await self._search_duckduckgo(query, n)
+        try:
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": self.user_agent,
+            }
+            payload = await self._post_search_json(_AUTOMATIO_SEARCH_API_URL, headers, {"query": query})
+            data = cast(dict[str, Any], payload.get("data", {}))
+            results = cast(list[object], data.get("results", []))
+            items: list[dict[str, Any]] = [
+                {
+                    "title": result.get("title", ""),
+                    "url": result.get("url", ""),
+                    "content": result.get("description", ""),
+                }
+                for result_value in results
+                if isinstance(result_value, dict)
+                for result in (cast(dict[str, Any], result_value),)
+            ]
+            return _format_results(query, items, n)
+        except Exception as e:
+            return _search_failure("Automatio", e)
 
     async def _search_anysearch(self, query: str, n: int) -> str:
         api_key = self._api_key("anysearch")

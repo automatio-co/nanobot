@@ -60,6 +60,7 @@ def test_search_concurrency_flags(monkeypatch):
         ("BRAVE_API_KEY", True, False, "brave"),
         ("KEENABLE_API_KEY", False, True, "keenable"),
         ("SERPER_API_KEY", True, False, "serper"),
+        ("AUTOMATIO_API_KEY", True, False, "automatio"),
         ("ANYSEARCH_API_KEY", False, True, "anysearch"),
         ("DEEPSEEK_API_KEY", False, True, "deepseek"),
     ]
@@ -1225,3 +1226,28 @@ async def test_search_task_cancellation_closes_client_without_replay(monkeypatch
                         await asyncio.gather(task, return_exceptions=True)
                 assert len(calls) == 1, f"provider={provider}, phase={phase}"
                 assert closed.is_set(), f"provider={provider}, phase={phase}"
+
+
+@pytest.mark.asyncio
+async def test_automatio_search_request_and_errors(monkeypatch):
+    with monkeypatch.context() as mp:
+        async def mock_post(self, url, **kw):
+            assert url == "https://automatio.ai/api/v1/tools/web_search"
+            assert kw["headers"]["Authorization"] == "Bearer made-up"
+            assert kw["json"] == {"query": "nanobot"}
+            return _response(json={"success": True, "data": {"results": [
+                {"title": "Nanobot", "url": "https://example.com/n", "description": "agent"}
+            ]}})
+
+        mp.setattr(httpx.AsyncClient, "post", mock_post)
+        result = await _tool(provider="automatio", api_key="made-up").execute(query="nanobot", count=1)
+        assert "Nanobot" in result
+        assert "https://example.com/n" in result
+
+    with monkeypatch.context() as mp:
+        async def mock_rejected(self, url, **kw):
+            return _response(status=401, json={"success": False, "error": "Invalid API key"})
+
+        mp.setattr(httpx.AsyncClient, "post", mock_rejected)
+        result = await _tool(provider="automatio", api_key="made-up").execute(query="nanobot")
+        assert "Error: Automatio search failed (401)" in result

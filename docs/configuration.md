@@ -1861,6 +1861,7 @@ By default, web search uses `duckduckgo`, and it works out of the box without an
 | `serper` | `apiKey` | `SERPER_API_KEY` | No |
 | `anysearch` | `apiKey` (optional) | `ANYSEARCH_API_KEY` | Yes (anonymous quota; key lifts limits) |
 | `deepseek` | `apiKey` | — (config `apiKey` only) | No |
+| `automatio` | `apiKey` | `AUTOMATIO_API_KEY` | Free credits at sign-up, then paid |
 | `searxng` | `baseUrl` | `SEARXNG_BASE_URL` | Yes (self-hosted) |
 | `duckduckgo` (default) | — | — | Yes |
 
@@ -2044,6 +2045,27 @@ Keenable search works out of the box with no account, via its token-less public 
 
 Create a key at [serper.dev](https://serper.dev). You can also set `SERPER_API_KEY` in the environment instead of storing it in config.
 
+**Automatio:**
+<details>
+<summary>Manual configuration</summary>
+
+```json
+{
+  "tools": {
+    "web": {
+      "search": {
+        "provider": "automatio",
+        "apiKey": "${AUTOMATIO_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+Create a key at [automatio.ai](https://automatio.ai/integrations?tab=api-keys). You can also set `AUTOMATIO_API_KEY` in the environment instead of storing it in config.
+
 **SearXNG** (self-hosted, no API key needed):
 <details>
 <summary>Manual configuration</summary>
@@ -2128,7 +2150,7 @@ Queries must contain 1–10,000 Unicode characters after trimming leading and tr
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `provider` | string | `"duckduckgo"` | Search backend: `brave`, `tavily`, `jina`, `kagi`, `exa`, `olostep`, `bocha`, `volcengine`, `keenable`, `serper`, `anysearch`, `deepseek`, `searxng`, `duckduckgo` |
+| `provider` | string | `"duckduckgo"` | Search backend: `brave`, `tavily`, `jina`, `kagi`, `exa`, `olostep`, `bocha`, `volcengine`, `keenable`, `serper`, `anysearch`, `deepseek`, `automatio`, `searxng`, `duckduckgo` |
 | `apiKey` | string | `""` | API key for API-backed search providers |
 | `baseUrl` | string | `""` | Base URL for SearXNG |
 | `maxResults` | integer | `5` | Results per search (1–10) |
